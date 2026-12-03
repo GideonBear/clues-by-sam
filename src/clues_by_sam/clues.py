@@ -7,13 +7,13 @@ from functools import reduce
 from typing import TYPE_CHECKING, Self, override
 
 import z3  # type: ignore[import-not-found]
-from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, Sum
+from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, PbLe, Sum
 
 from clues_by_sam.game import Field, Person, Profession
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
 
 class Verdict(Enum):
@@ -31,6 +31,15 @@ INNOCENT = Verdict.INNOCENT
 CRIMINAL = Verdict.CRIMINAL
 
 
+class Cycling[T]:
+    def __init__(self, inner: Sequence[T]) -> None:
+        self.inner = inner
+
+    # Throw away cycling capability
+    def __iter__(self) -> Iterator[T]:
+        return iter(self.inner)
+
+
 class Region(ABC):
     @abstractmethod
     def people(self, field: Field) -> Iterable[Person]: ...
@@ -38,7 +47,7 @@ class Region(ABC):
 
 class ConnectedRegion(Region, ABC):
     @abstractmethod
-    def people(self, field: Field) -> Sequence[Person]: ...
+    def people(self, field: Field) -> Sequence[Person] | Cycling[Person]: ...
 
 
 @dataclass(frozen=True)
@@ -163,38 +172,46 @@ class Between(ConnectedRegion):
 
 
 @dataclass(frozen=True)
-class Neighboring(Region):
+class Neighboring(ConnectedRegion):
     person: Person
 
-    def people(self, field: Field) -> Iterable[Person]:
+    def people(self, field: Field) -> Sequence[Person] | Cycling[Person]:
         i, j = field.find(self.person)
+        # These need to be ordered in a circle to be connected
         indexes = [
             (i - 1, j - 1),
             (i - 1, j),
             (i - 1, j + 1),
-            (i, j - 1),
             (i, j + 1),
-            (i + 1, j - 1),
-            (i + 1, j),
             (i + 1, j + 1),
+            (i + 1, j),
+            (i + 1, j - 1),
+            (i, j - 1),
         ]
-        return (
+        found = [
             field[i][j]
             for (i, j) in indexes
             if 0 <= i < field.rows and 0 <= j < field.columns
-        )
+        ]
+        if len(found) == 8:  # ruff: ignore[magic-value-comparison]
+            return Cycling(found)
+        # These are guaranteed to be connected (unless the grid becomes smaller than
+        #  3x3), as two sides can only be cut off if it's a corner, thus the sides
+        #  are connected
+        return found
 
 
 @dataclass(frozen=True)
-class Edges(Region):
+class Edges(ConnectedRegion):
     @override
-    def people(self, field: Field) -> Iterable[Person]:
-        return (
-            {field[i][0] for i in range(field.rows)}
-            | {field[i][field.columns - 1] for i in range(field.rows)}
-            | {field[0][j] for j in range(field.columns)}
-            | {field[field.rows - 1][j] for j in range(field.columns)}
-        )
+    def people(self, field: Field) -> Cycling[Person]:
+        return Cycling([
+            *(field[0][j] for j in range(field.columns)),
+            *(field[i][field.columns - 1] for i in range(1, field.rows)),
+            # using step=-1 is possible but requires lowering both bounds by one
+            *(field[field.rows - 1][j] for j in reversed(range(field.columns - 1))),
+            *(field[i][0] for i in reversed(range(1, field.rows - 1))),
+        ])
 
 
 @dataclass(frozen=True)
@@ -294,7 +311,9 @@ class DirectlyBelow(Region):
 class ConnectedConstraint(ABC):
     @abstractmethod
     def z3(
-        self, people: Sequence[Person], people_m: Mapping[Person, BoolRef]
+        self,
+        people: Sequence[Person] | Cycling[Person],
+        people_m: Mapping[Person, BoolRef],
     ) -> BoolRef: ...
 
 
@@ -396,8 +415,20 @@ class Connected(ConnectedConstraint):
     typ: Verdict
 
     def z3(
-        self, people: Sequence[Person], people_m: Mapping[Person, BoolRef]
+        self,
+        people: Sequence[Person] | Cycling[Person],
+        people_m: Mapping[Person, BoolRef],
     ) -> BoolRef:
+        if isinstance(people, Cycling):
+            people = people.inner
+            n = len(people)
+            changes = [
+                (people_m[people[i]] != people_m[people[(i + 1) % n]], 1)
+                for i in range(n)
+            ]
+            # Either 0 or 2 changes for connected, >=4 for a disconnected block
+            return PbLe(changes, 2)
+
         constraints = []
         for i in range(len(people)):
             for j in range(i + 1, len(people)):
