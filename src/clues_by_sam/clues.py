@@ -7,7 +7,7 @@ from functools import reduce
 from typing import TYPE_CHECKING, Self, override
 
 import z3  # type: ignore[import-not-found]
-from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, PbLe, Sum
+from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, Sum
 
 from clues_by_sam.game import Field, Person, Profession
 
@@ -328,7 +328,7 @@ class Amount(ABC):
     @abstractmethod
     def cmp(self, actual: IntNumRef) -> BoolRef: ...
     @abstractmethod
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef: ...
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef: ...
 
 
 @dataclass(frozen=True)
@@ -338,8 +338,8 @@ class Exact(Amount):
     def cmp(self, actual: IntNumRef) -> BoolRef:
         return actual == self.amount
 
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
-        return PbEq(args, self.amount)
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef:
+        return PbEq([(x, 1) for x in xs], self.amount)
 
 
 @dataclass(frozen=True)
@@ -349,8 +349,8 @@ class AtLeast(Amount):
     def cmp(self, actual: IntNumRef) -> BoolRef:
         return actual >= self.amount
 
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
-        return PbGe(args, self.amount)
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef:
+        return z3.AtLeast(*xs, self.amount)
 
 
 @dataclass(frozen=True)
@@ -360,8 +360,8 @@ class AtMost(Amount):
     def cmp(self, actual: IntNumRef) -> BoolRef:
         return actual <= self.amount
 
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
-        return PbLe(args, self.amount)
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef:
+        return z3.AtMost(*xs, self.amount)
 
 
 @dataclass(frozen=True)
@@ -371,7 +371,7 @@ class Parity(Amount):
     def cmp(self, actual: IntNumRef) -> BoolRef:
         return actual % 2 == self.parity
 
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef:
         raise NotImplementedError
 
 
@@ -385,8 +385,8 @@ class OrAmount(Amount):
     def cmp(self, actual: IntNumRef) -> BoolRef:
         return Or([amount.cmp(actual) for amount in self.amounts])
 
-    def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
-        return Or([amount.pb(args) for amount in self.amounts])
+    def pb(self, xs: Sequence[BoolRef]) -> BoolRef:
+        return Or([amount.pb(xs) for amount in self.amounts])
 
 
 def count(
@@ -498,10 +498,7 @@ class OnlyXPeople(Clue):
 
     def z3(self, field: Field, people: Mapping[Person, BoolRef]) -> BoolRef:
         return self.amount.pb([
-            (
-                self.constraint.z3(field, people, person),
-                1,
-            )
+            self.constraint.z3(field, people, person)
             for person in self.region.people(field)
         ])
 
@@ -566,7 +563,7 @@ class OnlyX(Clue):
         object.__setattr__(self, "amount", amount)
 
     def z3(self, field: Field, people: Mapping[Person, BoolRef]) -> BoolRef:
-        return self.amount.pb([(clue.z3(field, people), 1) for clue in self.clues])
+        return self.amount.pb([clue.z3(field, people) for clue in self.clues])
 
 
 @dataclass(frozen=True)
