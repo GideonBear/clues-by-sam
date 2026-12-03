@@ -7,7 +7,7 @@ from functools import reduce
 from typing import TYPE_CHECKING, Self, override
 
 import z3  # type: ignore[import-not-found]
-from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, PbLe, Sum
+from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, Sum
 
 from clues_by_sam.game import Field, Person, Profession
 
@@ -419,41 +419,21 @@ class Connected(ConnectedConstraint):
         people: Sequence[Person] | Cycling[Person],
         people_m: Mapping[Person, BoolRef],
     ) -> BoolRef:
-        if isinstance(people, Cycling):
-            people = people.inner
-            n = len(people)
-            changes = [
-                (people_m[people[i]] != people_m[people[(i + 1) % n]], 1)
-                for i in range(n)
-            ]
-            # Either 0 or 2 changes for connected, >=4 for a disconnected block
-            return PbLe(changes, 2)
-
-        constraints = []
-        for i in range(len(people)):
-            for j in range(i + 1, len(people)):
-                for k in range(j + 1, len(people)):
-                    if self.typ == CRIMINAL:
-                        constraints.append(
-                            z3.Not(
-                                And(
-                                    people_m[people[i]],
-                                    z3.Not(people_m[people[j]]),
-                                    people_m[people[k]],
-                                )
-                            )
-                        )
-                    else:
-                        constraints.append(
-                            z3.Not(
-                                And(
-                                    z3.Not(people_m[people[i]]),
-                                    people_m[people[j]],
-                                    z3.Not(people_m[people[k]]),
-                                )
-                            )
-                        )
-        return And(constraints)
+        xs = [
+            people_m[p] if self.typ == CRIMINAL else z3.Not(people_m[p]) for p in people
+        ]
+        cyclic = isinstance(people, Cycling)
+        # A group starts wherever someone is `typ` and the person before them isn't.
+        # On a cycle, append the first person so the last->first pair is checked too.
+        if cyclic:
+            xs.append(xs[0])
+        starts = [And(z3.Not(xs[i - 1]), xs[i]) for i in range(1, len(xs))]
+        # If it's not a cycle, we missed the start of a group if the first person is
+        #  `typ`. If it's a cycle, there is no "first person", the edge into the
+        #  first one is already checked by the added duplicate
+        if not cyclic:
+            starts.append(xs[0])
+        return z3.AtMost(*starts, 1)
 
 
 @dataclass(frozen=True)
