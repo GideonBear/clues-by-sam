@@ -7,7 +7,7 @@ from functools import reduce
 from typing import TYPE_CHECKING, Self, override
 
 import z3  # type: ignore[import-not-found]
-from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, Sum
+from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, PbGe, PbLe, Sum
 
 from clues_by_sam.game import Field, Person, Profession
 
@@ -361,7 +361,7 @@ class AtMost(Amount):
         return actual <= self.amount
 
     def pb(self, args: Iterable[tuple[BoolRef, int]]) -> BoolRef:
-        return PbGe(args, self.amount)
+        return PbLe(args, self.amount)
 
 
 @dataclass(frozen=True)
