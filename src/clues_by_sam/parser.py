@@ -42,6 +42,7 @@ from clues_by_sam.clues import (
     More,
     Neighboring,
     Not,
+    OnlyProfession,
     OnlyX,
     OnlyXPeople,
     OrAmount,
@@ -200,6 +201,11 @@ class ToClue(Transformer):  # type: ignore[type-arg]  # ruff: ignore[too-many-pu
                 for i in range(num)
             )
         )
+
+    def one_profession_has_constraint(self, c: tuple[Profession, Constraint]) -> Clue:
+        profession, constraint = c
+
+        return OnlyProfession(profession, constraint)
 
     def row_col_more_than_any_other(
         self, c: tuple[Region, Verdict, type[Row | Column]]
@@ -768,7 +774,7 @@ class ToClue(Transformer):  # type: ignore[type-arg]  # ruff: ignore[too-many-pu
         return profession
 
     def PROFESSION(self, profession: str) -> Profession:
-        return Profession(profession)
+        return Profession(profession.lower())  # It can be at the start of a sentence
 
     def NUMBER(self, n: str) -> int:
         if n.lower() in NUMBERS:

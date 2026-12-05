@@ -10,6 +10,7 @@ from clues_by_sam.clues import (
     Above,
     All,
     AtLeast,
+    AtMost,
     Below,
     Between,
     Clue,
@@ -30,6 +31,7 @@ from clues_by_sam.clues import (
     More,
     Neighboring,
     Not,
+    OnlyProfession,
     OnlyX,
     OnlyXPeople,
     Overlap,
@@ -416,6 +418,10 @@ from clues_by_sam.parser import parse_clue
                     SimplePersonConstraint(Neighboring, Count(CRIMINAL, Exact(1))),
                 ),
             ),
+        ),
+        (
+            "Singer is the only profession with fewer than 2 innocents",
+            OnlyProfession(Profession("singer"), Count(INNOCENT, AtMost(1))),
         ),
     ],
 )

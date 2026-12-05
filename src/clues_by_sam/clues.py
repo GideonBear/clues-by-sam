@@ -601,3 +601,20 @@ class ForEveryProfession(Clue):
             RegionClue(ProfessionRegion(profession), self.constraint).z3(field, people)
             for profession in set(field.professions.values())
         )
+
+
+@dataclass(frozen=True)
+class OnlyProfession(Clue):
+    profession: Profession
+    constraint: Constraint
+
+    def z3(self, field: Field, people: Mapping[Person, BoolRef]) -> BoolRef:
+        return And(
+            RegionClue(
+                ProfessionRegion(profession),
+                self.constraint
+                if profession == self.profession
+                else Not(self.constraint),
+            ).z3(field, people)
+            for profession in set(field.professions.values())
+        )
