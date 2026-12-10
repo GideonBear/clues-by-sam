@@ -603,6 +603,7 @@ class ForEveryProfession(Clue):
         )
 
 
+# This could use OnlyXProfessions but this is possibly more efficient
 @dataclass(frozen=True)
 class OnlyProfession(Clue):
     profession: Profession
@@ -618,3 +619,15 @@ class OnlyProfession(Clue):
             ).z3(field, people)
             for profession in set(field.professions.values())
         )
+
+
+@dataclass(frozen=True)
+class OnlyXProfessions(Clue):
+    amount: Amount
+    constraint: Constraint
+
+    def z3(self, field: Field, people: Mapping[Person, BoolRef]) -> BoolRef:
+        return self.amount.pb([
+            self.constraint.z3(ProfessionRegion(profession).people(field), people)
+            for profession in set(field.professions.values())
+        ])

@@ -45,6 +45,7 @@ from clues_by_sam.clues import (
     OnlyProfession,
     OnlyX,
     OnlyXPeople,
+    OnlyXProfessions,
     OrAmount,
     Overlap,
     Parity,
@@ -206,6 +207,11 @@ class ToClue(Transformer):  # type: ignore[type-arg]  # ruff: ignore[too-many-pu
         profession, constraint = c
 
         return OnlyProfession(profession, constraint)
+
+    def x_professions_have_constraint(self, c: tuple[Amount, Constraint]) -> Clue:
+        amount, constraint = c
+
+        return OnlyXProfessions(amount, constraint)
 
     def row_col_more_than_any_other(
         self, c: tuple[Region, Verdict, type[Row | Column]]

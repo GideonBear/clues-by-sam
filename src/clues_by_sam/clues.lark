@@ -25,6 +25,7 @@ clue: person "is" _a? VERDICT                                                   
     | amount ROW_COL_TYPE "has" constraint                                                                                      -> x_regions_have_constraint
     | row_col "is the only" ROW_COL_TYPE "with" constraint                                                                      -> one_region_has_constraint
     | profession_s "is the only profession with" constraint                                                                     -> one_profession_has_constraint
+    | amount "profession" "s"? ("has" | "have") constraint                                                                      -> x_professions_have_constraint
     | row_col "has more" VERDICT "s" "than any other" ROW_COL_TYPE                                                              -> row_col_more_than_any_other
     | "each" ROW_COL_TYPE "has" constraint                                                                                      -> each_row_col
     | "all" VERDICT "s" region "are connected"                                                                                  -> connected
