@@ -47,7 +47,7 @@ repos:
         args: [--pytest-test-first]
 
   - repo: https://github.com/GideonBear/pre-commit-hooks
-    rev: v4.1.0
+    rev: v5.0.0
     hooks:
       # General
       - id: pre-commit-ci-skip
