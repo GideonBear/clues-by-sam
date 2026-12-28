@@ -106,4 +106,5 @@ strict = true  # All strict checks are already listed here, only here for future
 show_error_context = true
 pretty = true
 warn_unused_configs = true
+overrides = [ { module = "z3.*", ignore_missing_imports = true } ]
 show_error_codes = true

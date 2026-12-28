@@ -6,7 +6,7 @@ from enum import Enum
 from functools import reduce
 from typing import TYPE_CHECKING, Self, override
 
-import z3  # type: ignore[import-not-found]
+import z3
 from z3 import And, BoolRef, If, IntNumRef, Or, PbEq, Sum
 
 from clues_by_sam.game import Field, Person, Profession
