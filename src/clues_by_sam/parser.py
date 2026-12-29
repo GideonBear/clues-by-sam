@@ -94,7 +94,7 @@ NUMBERS = {
 }
 
 
-# ruff: disable[no-self-use, invalid-function-name]
+# ruff: disable[unused-self, non-lowercase-function-name]
 class ToClue(Transformer):  # type: ignore[type-arg]  # ruff: ignore[too-many-public-methods]
     def __init__(self, me: Person) -> None:
         self.me_ = me
@@ -817,7 +817,7 @@ class ToClue(Transformer):  # type: ignore[type-arg]  # ruff: ignore[too-many-pu
         return Discard
 
 
-# ruff: enable[no-self-use, invalid-function-name]
+# ruff: enable[unused-self, non-lowercase-function-name]
 
 
 def parse_clue(s: str, me: Person) -> Clue:
