@@ -14,7 +14,7 @@ class Person:
     name: str
 
     def __post_init__(self) -> None:
-        if not self.name[0].isupper() and self.name[1:].islower():
+        if not (self.name and self.name[0].isupper() and self.name[1:].islower()):
             msg = f"Invalid person name: '{self.name}'"
             raise ValueError(msg)
 
