@@ -59,7 +59,7 @@ class Field(UserList[list[Person]]):
         return [row[j] for row in self]
 
     def get_columns(self) -> list[list[Person]]:
-        columns: list[list[Person]] = [[]] * self.columns
+        columns: list[list[Person]] = [[] for _ in range(self.columns)]
         for row in self:
             for j, person in enumerate(row):
                 columns[j].append(person)
